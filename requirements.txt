@@ -1,0 +1,47 @@
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+
+# PostgreSQL drivers
+# Prefer psycopg (psycopg v3). On Windows dev environments, installing
+# psycopg2-binary is an easy and reliable fallback for SQLAlchemy's
+# default import behavior.
+psycopg[binary]>=3.1.18
+psycopg2-binary>=2.9.8; sys_platform == "win32"
+
+SQLAlchemy>=2.0.30
+alembic>=1.13.2
+
+# Pydantic 2.x
+pydantic>=2.7.0
+pydantic-settings>=2.2.0
+
+python-dotenv>=1.0.1
+requests>=2.32.0
+pandas>=2.2.2
+
+joblib>=1.4.2
+scikit-learn>=1.4.2
+
+# XGBoost
+xgboost>=2.0.3
+
+# SHAP
+shap>=0.45.1
+
+redis>=5.0.4
+celery>=5.4.0
+ 
+# Embeddings / RAG
+# sentence-transformers requires a PyTorch or TensorFlow backend. We leave
+# torch installation to the user so they can pick CUDA vs CPU wheels.
+sentence-transformers>=2.2.2
+
+# FAISS (local vector index). On many Linux/macOS systems `faiss-cpu` pip
+# wheels are available. On Windows prefer installing FAISS via conda:
+#   conda install -c pytorch faiss-cpu
+# If you use pip on Linux/macOS, uncomment the line below.
+faiss-cpu>=1.7.4; sys_platform != "win32"
+
+# Optional: tiny and useful tokenizer models
+tokenizers>=0.14.3
+streamlit>=1.30.0

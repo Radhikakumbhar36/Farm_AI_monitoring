@@ -1,0 +1,14 @@
+[project]
+name = "go-dhan-ai"
+version = "0.1.0"
+description = "Scaffold for go-dhan-ai"
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "^0.95"
+uvicorn = "^0.22"
+sqlalchemy = "^2.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

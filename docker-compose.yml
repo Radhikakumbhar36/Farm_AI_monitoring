@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: godhan_dev_pass
+      POSTGRES_DB: godhan
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Optional: pgvector for vector embeddings in Postgres
+  db-setup:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: godhan_dev_pass
+      POSTGRES_DB: godhan
+    command: |
+      bash -c "psql -U postgres -h db -d godhan -c 'CREATE EXTENSION IF NOT EXISTS vector;' || true"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Optional: Milvus for large-scale vector search
+  # Uncomment to enable Milvus (requires more resources)
+  # milvus:
+  #   image: milvusdb/milvus:latest
+  #   ports:
+  #     - "19530:19530"
+  #     - "9091:9091"
+  #   environment:
+  #     COMMON_STORAGETYPE: local
+  #   volumes:
+  #     - milvus_data:/var/lib/milvus
+
+volumes:
+  pgdata:
+  # milvus_data:
+
+# To use this docker-compose:
+#
+#   docker-compose up -d
+#
+# Then update .env to use Postgres:
+#   DATABASE_URL=postgresql://postgres:godhan_dev_pass@localhost:5432/godhan
+#
+# Initialize DB tables:
+#   python -c "from backend.app.db.session import engine; from backend.app.db import models; models.Base.metadata.create_all(bind=engine)"
+#
+# Start backend:
+#   $env:DATABASE_URL='postgresql://postgres:godhan_dev_pass@localhost:5432/godhan'
+#   uvicorn backend.app.main:app --reload --port 8000
+#
+# Start frontend:
+#   streamlit run streamlit_app/app.py

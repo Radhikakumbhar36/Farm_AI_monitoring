@@ -1,0 +1,3 @@
+# feature definitions
+- name: feature_a
+  type: numeric
