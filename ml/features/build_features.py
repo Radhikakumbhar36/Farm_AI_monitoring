@@ -40,11 +40,23 @@ def thi_celsius(T, RH):
 
 def slope_series(series):
     """Compute linear trend slope."""
+    # Accept both pandas Series and numpy arrays
+    try:
+        if not isinstance(series, pd.Series):
+            series = pd.Series(series)
+    except Exception:
+        # Fallback: coerce to numpy array then to Series
+        series = pd.Series(np.asarray(series))
+
     if len(series) < 2 or series.isna().all():
         return 0.0
     try:
-        x = np.arange(len(series))
-        m = np.polyfit(x, series.dropna(), 1)[0]
+        mask = ~series.isna()
+        if mask.sum() < 2:
+            return 0.0
+        x = np.arange(len(series))[mask]
+        y = series.values[mask]
+        m = np.polyfit(x, y, 1)[0]
         return float(m)
     except Exception:
         return 0.0
@@ -267,8 +279,9 @@ def build_and_save_snapshots(
 
     # Get all cattle if not specified
     if cattle_ids is None:
+        # Some schemas use `id` as primary key on cattle table; select id AS cattle_id
         cattle_ids = pd.read_sql(
-            text("SELECT DISTINCT cattle_id FROM cattle ORDER BY cattle_id"),
+            text("SELECT DISTINCT id AS cattle_id FROM cattle ORDER BY id"),
             engine,
         )["cattle_id"].tolist()
 

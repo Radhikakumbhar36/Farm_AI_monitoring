@@ -104,8 +104,9 @@ def generate_weak_labels(engine, n_labels=300):
     if not labels:
         print("No data found; creating synthetic labels for demo...")
         # Create synthetic labels for demo
+        # Select id as cattle_id to match schema
         cattle_ids = pd.read_sql(
-            text("SELECT DISTINCT cattle_id FROM cattle LIMIT 5"),
+            text("SELECT DISTINCT id AS cattle_id FROM cattle LIMIT 5"),
             engine,
         )["cattle_id"].tolist()
 
@@ -156,12 +157,15 @@ def insert_labels_to_db(engine, labels_df):
     # Prepare insert data
     insert_data = []
     for _, row in labels_df.iterrows():
+        # Map to project schema: use diagnosis_date/onset_date and disease_code
         insert_data.append({
             "cattle_id": int(row["cattle_id"]),
-            "snapshot_date": row["snapshot_date"],
-            "outcome": "disease" if row["label"] == 1 else "healthy",
+            "disease_code": "weak_disease" if int(row.get("label", 0)) == 1 else None,
+            "onset_date": row["snapshot_date"],
+            "diagnosis_date": row["snapshot_date"],
             "label_source": row["label_source"],
             "confidence": float(row["confidence"]),
+            "notes": "generated_weak_label",
             "created_at": row["created_at"],
         })
 
@@ -172,11 +176,11 @@ def insert_labels_to_db(engine, labels_df):
             existing = conn.execute(
                 text("""
                 SELECT id FROM labeled_outcomes
-                WHERE cattle_id = :cid AND snapshot_date = :sdate
+                WHERE cattle_id = :cid AND diagnosis_date = :ddate
                 """),
                 {
                     "cid": record["cattle_id"],
-                    "sdate": record["snapshot_date"],
+                    "ddate": record["diagnosis_date"],
                 },
             ).fetchone()
 
@@ -184,15 +188,17 @@ def insert_labels_to_db(engine, labels_df):
                 conn.execute(
                     text("""
                     INSERT INTO labeled_outcomes
-                    (cattle_id, snapshot_date, outcome, label_source, confidence, created_at)
-                    VALUES (:cid, :sdate, :outcome, :source, :conf, :created)
+                    (cattle_id, disease_code, onset_date, diagnosis_date, label_source, confidence, notes, created_at)
+                    VALUES (:cid, :dcode, :onset, :ddate, :source, :conf, :notes, :created)
                     """),
                     {
                         "cid": record["cattle_id"],
-                        "sdate": record["snapshot_date"],
-                        "outcome": record["outcome"],
+                        "dcode": record.get("disease_code"),
+                        "onset": record.get("onset_date"),
+                        "ddate": record.get("diagnosis_date"),
                         "source": record["label_source"],
                         "conf": record["confidence"],
+                        "notes": record.get("notes", ""),
                         "created": record["created_at"],
                     },
                 )
