@@ -41,6 +41,13 @@ app.conf.beat_schedule = {
 
 # Auto-discover tasks from modules
 app.autodiscover_tasks(['agents.tasks'])
+# Ensure Celery imports the task modules on startup (helps on Windows/non-Django setups)
+# Normalize imports to a tuple (Celery expects a tuple)
+existing_imports = app.conf.get('imports') or ()
+imports_list = list(existing_imports)
+if 'agents.tasks.predict_task' not in imports_list:
+    imports_list.append('agents.tasks.predict_task')
+app.conf.imports = tuple(imports_list)
 
 
 @app.task(bind=True)
